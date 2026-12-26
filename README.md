@@ -240,3 +240,5 @@ MIT License, Copyright (c) 2026 Dan Stasiak. You may use, change and share it fr
 **FAQ:** Zweiter PC: einfach dort ebenfalls installieren. Ohne Internet läuft das Widget im Heimnetz, nur die Update-Prüfung entfällt. Bild zum Zeigen: Rechtsklick → „Bild vom Widget speichern“.
 
 **Lizenz:** MIT, © 2026 Dan Stasiak. Frei nutzbar, änderbar und weitergebbar; der Urheberhinweis muss erhalten bleiben.
+
+<p align="center"><a href="https://www.stasiak.net"><img src="https://www.stasiak.net/brand/banner-github.png" width="640" alt="Dan Stasiak: Home Assistant tools, 3D prints, smart caravan"></a></p>
