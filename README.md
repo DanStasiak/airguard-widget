@@ -205,7 +205,7 @@ Press **⟳ Update** at the bottom right (or right-click → *Check for updates*
 
 ## Support the project
 
-Luftwächter is free and stays free. If it brightens your home and you would like to say thanks, you can [buy me a coffee](https://buymeacoffee.com/dstasiak) (the *Sponsor* button on this page leads there too; in the widget: right-click → *Buy me a coffee*). Entirely optional: the widget never asks, never shows pop-ups about it and sends nothing anywhere.
+Luftwächter is free and stays free. If it brightens your home and you would like to say thanks, you can [buy me a coffee](https://buymeacoffee.com/dstasiak) or [support me via PayPal](https://paypal.biz/DanStasiak) (the *Sponsor* button on this page leads there too; in the widget: right-click → *Buy me a coffee*). Entirely optional: the widget never asks, never shows pop-ups about it and sends nothing anywhere.
 
 ## Built for Home Assistant ♥
 
