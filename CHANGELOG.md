@@ -2,6 +2,18 @@
 
 All notable changes. Format: [Semantic Versioning](https://semver.org). The text of each release section is shown to users in the in-app update dialog.
 
+## [5.36.1] - 2026-12-27
+- Fixed: **the inside of a device no longer counts as room temperature**, for example the case of an electricity meter or the core of a humidifier. If you want such a sensor to count anyway, give it the label `airguard` in Home Assistant.
+- Fixed: the average values of Luftwächter itself no longer appear as a room.
+- Fixed: a room whose air sensor is offline is now grey, not red because of the temperature alone.
+- Improved: if Luftwächter is installed in Home Assistant, the widget shows the same numbers as there.
+- Fixed: the name at the top is no longer cut off next to the two faces.
+- DE: Behoben: **Das Innere eines Geräts zählt nicht mehr als Raumtemperatur**, zum Beispiel das Gehäuse eines Stromzählers oder der Kern eines Befeuchters. Soll so ein Sensor trotzdem zählen, gib ihm in Home Assistant das Label `airguard`.
+- DE: Behoben: Die Durchschnittswerte von Luftwächter selbst erscheinen nicht mehr als Raum.
+- DE: Behoben: Ein Raum, dessen Luftsensor offline ist, ist jetzt grau und nicht mehr allein wegen der Temperatur rot.
+- DE: Verbessert: Ist Luftwächter in Home Assistant installiert, zeigt das Widget dieselben Zahlen wie dort.
+- DE: Behoben: Der Name oben ist neben den beiden Gesichtern nicht mehr abgeschnitten.
+
 ## [5.36.0] - 2026-12-27
 - New: **the widget waits while Home Assistant restarts.** It says "Home Assistant is starting" and keeps the last good values, instead of giving advice from half the data. It continues by itself as soon as everything is back.
 - Fixed: after a restart the widget could jump to another room because yours was not back yet.

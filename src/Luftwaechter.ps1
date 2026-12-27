@@ -4,7 +4,7 @@
 param([switch]$Install, [switch]$Uninstall, [switch]$SmokeTest, [switch]$ShowVersion)
 
 $appName = 'Luftwaechter'
-$appVersion = '5.36.0'
+$appVersion = '5.36.1'
 $appDate = '27.12.2026'
 $version = 'v' + $appVersion + ' · ' + $appDate
 if ($ShowVersion) { Write-Output ('Luftwaechter ' + $appVersion + ' (' + $appDate + ')'); exit 0 }
@@ -653,6 +653,7 @@ $script:Strings = @{
     upd_dlfail = @('Das Update konnte nicht geladen oder geprüft werden. Es wurde nichts geändert.', 'The update could not be downloaded or verified. Nothing was changed.')
     upd_notinst = @('Updates funktionieren nur in der installierten Version. Bitte zuerst Installieren.bat ausführen.', 'Updates only work in the installed copy. Please run Installieren.bat first.')
     ver_tip = @('Version · Klick: alle Versionen auf GitHub', 'Version · click: all versions on GitHub')
+    tagline_s = @('von Dan Stasiak', 'by Dan Stasiak')
     tagline = @('frei & quelloffen · von Dan Stasiak', 'free & open source · by Dan Stasiak')
     copy_tip = @('Freie Software (MIT) · Quellcode auf GitHub', 'Free software (MIT) · source code on GitHub')
     h12 = @('Über Luftwächter · freie Software', 'About Luftwächter · free software')
@@ -2786,6 +2787,8 @@ function Show-Family($list) {
         $box.Visibility = 'Visible'; if ($mi) { $mi.Visibility = 'Visible' }
     }
 }
+# Neben den Gesichtern ist weniger Platz: dann nur der Name
+function Get-Tagline { if ($ui.FamB.Visibility -eq 'Visible' -or $ui.FamW.Visibility -eq 'Visible') { return (T 'tagline_s') }; return (T 'tagline') }
 function Get-GuardianUrl([string]$app) { if ($script:haMode -and $script:haUrl) { return ($script:haUrl.TrimEnd('/') + '/' + $app) }; return ('https://github.com/' + $repoOwner + '/' + $app) }
 function Open-Guardian([string]$app) { try { Start-Process (Get-GuardianUrl $app) } catch { Write-Log ('Wächter öffnen: ' + $_.Exception.Message) } }
 
@@ -3806,7 +3809,6 @@ function Send-TestAlert {
     } catch { Write-Log ('Testalarm: ' + $_.Exception.Message) }
 }
 function Show-Data($d) {
-    $ui.TitleTag.Text = $(if (Test-Snooze) { T 'quiet_tag' ($script:snoozeUntil.ToString('HH:mm')) } else { T 'tagline' })
     $script:rooms = @($d.rooms)
     if ([string]$script:lastShownRoom -ne [string]$d.room.key) { if ($script:lastShownRoom) { Fade-In $ui.Panel; Fade-In $ui.Arc }; $script:lastShownRoom = [string]$d.room.key }
     foreach ($r0 in $script:rooms) { if ($r0.color) { $r0.color = (Convert-Color ([string]$r0.color)) } }
@@ -3814,6 +3816,7 @@ function Show-Data($d) {
     if ($d.color) { $d.color = (Convert-Color ([string]$d.color)) }
     Build-Strip
     Show-Family $d.guardians
+    $ui.TitleTag.Text = $(if (Test-Snooze) { T 'quiet_tag' ($script:snoozeUntil.ToString('HH:mm')) } else { Get-Tagline })
     Update-HouseTitle $d
     if (-not $state.room -and $d.room.key) { $state.room = [string]$d.room.key }
     $col = [string]$d.color
@@ -3985,14 +3988,22 @@ function Show-Setup {
 $script:HaTpl = @'
 {%- set rooms = namespace(l=[]) -%}
 {%- set lab = label_entities('airguard') -%}
+{%- set own = integration_entities('luftwaechter') | list -%}
 {%- for a in areas() -%}
 {%- set es = namespace(l=[]) -%}
 {%- for e in area_entities(a) -%}
 {%- set dom = e.split('.')[0] -%}
-{%- if states[e] is not none -%}
+{%- if states[e] is not none and e not in own -%}
 {%- set dc = state_attr(e, 'device_class') -%}
 {%- if (dom == 'sensor' and dc in ['carbon_dioxide', 'pm25', 'temperature', 'humidity']) or (dom == 'binary_sensor' and dc in ['window', 'opening', 'door']) or dom in ['light', 'switch', 'climate', 'cover', 'button'] -%}
-{%- set es.l = es.l + [{'i': e, 'd': dom, 'c': dc, 's': states(e), 'n': (state_attr(e, 'friendly_name') or e), 't': state_attr(e, 'temperature'), 'cu': state_attr(e, 'current_temperature'), 'ha': state_attr(e, 'hvac_action'), 'p': state_attr(e, 'current_position'), 'lr': as_timestamp(states[e].last_reported or states[e].last_updated, 0), 'lc': as_timestamp(states[e].last_changed, 0)}] -%}
+{%- set inn = namespace(p=false, r=false) -%}
+{%- if dom == 'sensor' and dc == 'temperature' and device_id(e) -%}
+{%- for x in device_entities(device_id(e)) -%}
+{%- if x.startswith('climate.') or state_attr(x, 'device_class') == 'humidity' -%}{%- set inn.r = true -%}
+{%- elif state_attr(x, 'device_class') in ['power', 'energy', 'apparent_power'] -%}{%- set inn.p = true -%}{%- endif -%}
+{%- endfor -%}
+{%- endif -%}
+{%- set es.l = es.l + [{'x': inn.p and not inn.r and e not in lab, 'i': e, 'd': dom, 'c': dc, 's': states(e), 'n': (state_attr(e, 'friendly_name') or e), 't': state_attr(e, 'temperature'), 'cu': state_attr(e, 'current_temperature'), 'ha': state_attr(e, 'hvac_action'), 'p': state_attr(e, 'current_position'), 'lr': as_timestamp(states[e].last_reported or states[e].last_updated, 0), 'lc': as_timestamp(states[e].last_changed, 0)}] -%}
 {%- endif -%}
 {%- endif -%}
 {%- endfor -%}
@@ -4005,11 +4016,11 @@ $script:HaTpl = @'
 {%- for s in states.sensor if hs.d is none and s.attributes.rooms is defined and s.attributes.summary is defined and s.attributes.lang is defined -%}
 {%- set bl = namespace(o={}) -%}
 {%- set cur = namespace(l=[]) -%}
-{%- for r in s.attributes.rooms -%}{%- set cur.l = cur.l + [{'k': r.key, 'a': r.action, 'h': r.headline, 'd': r.detail, 'm': r.ventMin, 'o': r.openMin, 'l': r.level, 'v': r['values'] | map(attribute='level') | list}] -%}{%- endfor -%}
+{%- for r in s.attributes.rooms -%}{%- set cur.l = cur.l + [{'k': r.key, 'a': r.action, 'h': r.headline, 'd': r.detail, 'm': r.ventMin, 'o': r.openMin, 'l': r.level, 'v': r['values'] | map(attribute='level') | list, 'w': r['values'] | map(attribute='raw') | list}] -%}{%- endfor -%}
 {%- set bl.o = dict(bl.o, **{s.attributes.lang: cur.l}) -%}
 {%- for lg, v in (s.attributes.alt or {}).items() -%}
 {%- set al = namespace(l=[]) -%}
-{%- for r in v.rooms -%}{%- set al.l = al.l + [{'k': r.key, 'a': r.action, 'h': r.headline, 'd': r.detail, 'm': r.ventMin, 'o': r.openMin, 'l': r.level, 'v': r['values'] | map(attribute='level') | list}] -%}{%- endfor -%}
+{%- for r in v.rooms -%}{%- set al.l = al.l + [{'k': r.key, 'a': r.action, 'h': r.headline, 'd': r.detail, 'm': r.ventMin, 'o': r.openMin, 'l': r.level, 'v': r['values'] | map(attribute='level') | list, 'w': r['values'] | map(attribute='raw') | list}] -%}{%- endfor -%}
 {%- set bl.o = dict(bl.o, **{lg: al.l}) -%}
 {%- endfor -%}
 {%- set hs.d = bl.o -%}
@@ -4050,9 +4061,10 @@ function Get-IntegrationLevels($hs, [string]$key) {
     $p = @($hs.PSObject.Properties)[0]; if ($null -eq $p) { return $null }
     $r = @($p.Value | Where-Object { [string]$_.k -eq $key }) | Select-Object -First 1
     if ($null -eq $r -or @($r.v).Count -ne 4) { return $null }
-    $wi = [Array]::IndexOf(@('good', 'fair', 'poor'), [string]$r.l); if ($wi -lt 0) { return $null }
+    $wi = [Array]::IndexOf(@('good', 'fair', 'poor'), [string]$r.l); if ($wi -lt 0) { if ([string]$r.l -ne 'unknown') { return $null }; $wi = $null }
     $lv = @(foreach ($q in @($r.v)) { if ($null -eq $q) { , $null } else { [int]$q } })
-    return [pscustomobject]@{ worst = $wi; lv = $lv }
+    $raw = $null; if (@($r.w).Count -eq 4) { $raw = @(foreach ($q in @($r.w)) { if ($null -eq $q) { , $null } else { [double]$q } }) }
+    return [pscustomobject]@{ worst = $wi; lv = $lv; raw = $raw }
 }
 function Lx([string]$de, [string]$en) { if ($state.lang -eq 'en') { return $en } else { return $de } }
 function Num($v) {
@@ -4072,7 +4084,7 @@ function Test-Cand($e, [string]$dc) {
     $v = Num $e.s
     if ($null -eq $v) { return $false }
     $t = (([string]$e.i) + ' ' + ([string]$e.n)).ToLower()
-    if ($dc -eq 'temperature') { if ($t -match 'taupunkt|dew|device_temp|ger[aä]tetemp|chip|cpu|prozessor|battery|batterie') { return $false }; return ($v -gt -30 -and $v -lt 60) }
+    if ($dc -eq 'temperature') { if ($e.x) { return $false }; if ($t -match 'taupunkt|dew|device[ _]temp|ger[aä]tetemp|chip|cpu|prozessor|battery|batterie|(^|[ _.])(core|kern|mcu|case|geh[aä]use|nozzle|d[uü]se|heatbed|druckbett)([ _]?temp|$)') { return $false }; return ($v -gt -30 -and $v -lt 60) }
     if ($dc -eq 'humidity') { if ($t -match 'absolut') { return $false }; return ($v -ge 0 -and $v -le 100) }
     if ($dc -eq 'carbon_dioxide') { return ($v -ge 250 -and $v -le 10000) }
     return ($v -ge 0 -and $v -le 2000)
@@ -4123,6 +4135,8 @@ function Eval-HaRoom($r, $lab, $sel) {
     $hasAir = (@($ents | Where-Object { $_.d -eq 'sensor' -and ($_.c -eq 'carbon_dioxide' -or $_.c -eq 'pm25') }).Count -gt 0)
     $lvl = @((LvAbove $co2 1000 1500), (LvAbove $pm 20 50), (LvRange $tt 17 23 13 25), (LvRange $hh 30 60 25 70))
     $known = @($lvl | Where-Object { $null -ne $_ })
+    # Ohne CO2 und Feinstaub lässt sich die Luft nicht beurteilen: Die Temperatur allein macht keinen Raum rot
+    if ($null -eq $co2 -and $null -eq $pm) { $known = @() }
     $worst = $null; if ($known.Count -gt 0) { $worst = ($known | Measure-Object -Maximum).Maximum }
     return [pscustomobject]@{ co2 = $co2; pm = $pm; t = $tt; h = $hh; lv = $lvl; worst = $worst; air = $hasAir; warn = $warn; nsrc = $nsrc }
 }
@@ -4162,7 +4176,11 @@ function Build-HaData($data, [string]$wantRoom) {
         $ev = Eval-HaRoom $r @($data.L) $state.sensors[[string]$r.a]
         if ($cfg.useIntegration -ne $false -and -not $state.sensors[[string]$r.a]) {
             $il = Get-IntegrationLevels $data.hs ([string]$r.a)
-            if ($null -ne $il -and $null -ne $ev.worst) { $ev.worst = $il.worst; $ev.lv = $il.lv }
+            if ($null -ne $il) {
+                $ev.worst = $il.worst; $ev.lv = $il.lv
+                # auch die Werte übernehmen, damit Widget und Home Assistant dieselben Zahlen zeigen
+                if ($il.raw) { $ev.co2 = $il.raw[0]; $ev.pm = $il.raw[1]; $ev.t = $il.raw[2]; $ev.h = $il.raw[3] }
+            }
         }
         if ($ev.air) { $list += [pscustomobject]@{ key = [string]$r.a; name = [string]$r.n; raw = $r; ev = $ev } }
     }
@@ -5006,7 +5024,7 @@ function Apply-Lang {
     $miBlatt.Header = (T 'm_blatt'); $miWasser.Header = (T 'm_wasser'); $miCopy.Header = (T 'm_copy'); $miCopyAll.Header = (T 'm_copy_all'); $miExport.Header = (T 'm_export');
     if ($script:trayMiExit) { $script:trayMiOpacity.Text = (T 'm_opacity' ([int][Math]::Round([double]$state.opacity * 100))); $script:trayMiLock.Text = (T 'm_lock'); $script:trayMiLock.Checked = [bool]$state.locked; $script:trayMiExit.Text = (T 'm_exit'); $script:trayMiRefresh.Text = (T 'm_refresh'); $script:trayMiQuietM.Text = (T 'm_snooze_m'); $script:trayMiQuiet.Text = $(if (Test-Snooze) { T 'm_snooze_off' ($script:snoozeUntil.ToString('HH:mm')) } else { T 'm_snooze' }) }
  $miSnoozeM.Header = (T 'm_snooze_m'); $miSnooze.Header = $(if (Test-Snooze) { T 'm_snooze_off' ($script:snoozeUntil.ToString('HH:mm')) } else { T 'm_snooze' }); $miTheme.Header = $(switch ([string]$state.theme) { 'day' { T 'm_theme_day' } 'night' { T 'm_theme_night' } default { T 'm_theme_auto' } }); $miDemo.Header = $(if ($state.demo) { T 'm_demo_off' } else { T 'm_demo' }); $miHaSup.Header = (T 'm_ha_support'); $miBig.Header = (T 'm_bigger'); $miSmall.Header = (T 'm_smaller'); $miRefresh.Header = (T 'm_refresh'); $miTop.Header = (T 'm_top'); $miPop.Header = (T 'm_pop'); $miTray.Header = (T 'm_tray'); if ($script:trayMiOpen) { $script:trayMiOpen.Text = (T 'tray_open'); $script:trayMiExit.Text = (T 'm_exit') }; $miSound.Header = (T 'm_sound'); $miReset.Header = (T 'm_reset'); $miLog.Header = (T 'm_log'); $miHelp.Header = (T 'm_help'); $miHa.Header = (T 'm_ha'); $miHaOpen.Header = (T 'm_ha_open'); $miHaPanel.Header = (T 'm_ha_panel'); $miDiag.Header = (T 'm_diag'); $miNews.Header = (T 'm_news'); $miBug.Header = (T 'm_bug'); $miData.Header = (T 'm_data'); $miPicSave.Header = (T 'm_pic_save'); $miLock.Header = (T 'm_lock'); $miOpacity.Header = (T 'm_opacity' ([int][Math]::Round([double]$state.opacity * 100))); $miTaskbar.Header = (T 'm_taskbar'); $miAuto.Header = (T 'm_auto'); $miHover.Header = (T 'm_hover'); $miSnap.Header = (T 'm_snap'); $miStartHid.Header = (T 'm_starthid'); $miReport.Header = (T 'm_report'); $miCoffee.Header = (T 'm_coffee'); $miAlerts.Header = (T 'm_alerts'); $miTestAl.Header = (T 'm_test_alert'); $miQuietH.Header = (T 'm_quiet_h' $(if ($state.quietOn) { ('{0:00}–{1:00}' -f [int]$state.quietFrom, [int]$state.quietTo) } else { T 'm_quiet_off' })); $miBkSave.Header = (T 'm_bk_save'); $miBkLoad.Header = (T 'm_bk_load'); $miPicCopy.Header = (T 'm_pic_copy'); $miAbout.Header = (T 'm_about'); if ($script:trayMiHa) { $script:trayMiHa.Text = (T 'tray_ha') }; $miMode.Header = $(if ($state.simple) { T 'm_mode_full' } else { T 'm_mode_simple' }); $miSens.Header = (T 'm_sens'); $miCfg.Header = (T 'm_cfg'); $miUpd.Header = (T 'm_upd'); $miExit.Header = (T 'm_exit'); $miSymbols.Header = (T 'm_symbols'); $miMotion.Header = (T 'm_motion'); $miFaces.Header = (T 'm_faces'); $miClrAl.Header = (T 'm_alerts_clear'); $miReset2.Header = (T 'm_reset2'); Update-AlertHeader
-    $ui.RoomName.Text = 'Luftwächter'; $ui.TitleTag.Text = (T 'tagline')
+    $ui.RoomName.Text = 'Luftwächter'; $ui.TitleTag.Text = (Get-Tagline)
     $ui.Footer.Text = (Get-FooterText)
     $ui.Copy.Text = $copyright + ' · GitHub'; $ui.Copy.ToolTip = (T 'copy_tip'); $ui.Ver.ToolTip = (T 'ver_tip')
     Set-UpdateButton
@@ -5375,6 +5393,19 @@ if ($SmokeTest) {
         ($a.headline -eq ('Temperature too high: 24.9' + $nb + '°C') -and $b.headline -eq ('Humidity too low: 22' + $nb + '%') -and $null -eq $c -and $null -eq $n -and $e.headline -eq ('Temperatur zu hoch: 24,9' + $nb + '°C') -and $null -eq $f)
     }
     Smoke 'levels from the integration' { $h = '{"de":[{"k":"a1","l":"fair","v":[0,null,1,0]}]}' | ConvertFrom-Json; $a = Get-IntegrationLevels $h 'a1'; ($a.worst -eq 1 -and @($a.lv).Count -eq 4 -and $null -eq $a.lv[1] -and $a.lv[2] -eq 1 -and $null -eq (Get-IntegrationLevels $h 'zz') -and $null -eq (Get-IntegrationLevels $null 'a1')) }
+    Smoke 'inside of a device is no room' {
+        $e = { param($i, $n, $x) [pscustomobject]@{ i = $i; n = $n; s = '38'; x = $x } }
+        $a = Test-Cand (& $e 'sensor.meter_temperatur' 'Meter' $true) 'temperature'; $b = Test-Cand (& $e 'sensor.h09_core_temperature' 'H09 Core temperature' $false) 'temperature'; $c = Test-Cand (& $e 'sensor.motion_air_temperature' 'Motion Air temperature' $false) 'temperature'; $d = Test-Cand (& $e 'sensor.score_temperature' 'Score temperature' $false) 'temperature'
+        $r = Eval-HaRoom ('{"a":"u","n":"Utility","e":[{"i":"sensor.t","d":"sensor","c":"temperature","s":"39","n":"T","lr":0},{"i":"sensor.c","d":"sensor","c":"carbon_dioxide","s":"unavailable","n":"C","lr":0}]}' | ConvertFrom-Json) @() $null
+        (-not $a -and -not $b -and $c -and $d -and $r.air -and $null -eq $r.worst)
+    }
+    Smoke 'same numbers as Home Assistant' {
+        $l1 = $state.lang; $r1 = $state.room; $state.lang = 'en'
+        $j = '{"r":[{"a":"a1","n":"Office","e":[{"i":"sensor.c","d":"sensor","c":"carbon_dioxide","s":"600","n":"CO2","lr":0,"lc":0}]},{"a":"a2","n":"Utility","e":[{"i":"sensor.d","d":"sensor","c":"pm25","s":"unavailable","n":"P","lr":0,"lc":0}]}],"L":[],"rs":null,"w":null,"f":[],"hs":{"en":[{"k":"a1","a":"open","h":"Please open the window","d":"x","m":5,"o":0,"l":"fair","v":[1,null,0,null],"w":[1090.4,null,21.5,null]},{"k":"a2","a":"unknown","h":"No data","d":"y","m":0,"o":0,"l":"unknown","v":[null,null,2,null],"w":[null,null,39,null]}]}}' | ConvertFrom-Json
+        $d = Build-HaData $j 'a1'; $state.lang = $l1; $state.room = $r1
+        ($d.values[0].value -eq '1090' -and $d.values[2].value -eq '21.5' -and $d.level -eq 'mittel' -and @($d.rooms)[1].level -eq 'unbekannt')
+    }
+    Smoke 'name fits next to the faces' { $state.demo = $true; $o = $script:snoozeUntil; $script:snoozeUntil = $null; $z0 = $state.size; $ok = $true; foreach ($l in 'de', 'en') { $state.lang = $l; $state.size = 'L'; Apply-Lang; Update-Widget; $ui.RoomSub.Text = "Martina's Office"; $win.UpdateLayout(); $ui.TitleTag.Measure((New-Object System.Windows.Size 1000, 100)); $want = $ui.TitleTag.DesiredSize.Width; $win.UpdateLayout(); $ui.TitleTag.InvalidateMeasure(); $win.UpdateLayout(); if ($ui.TitleTag.Text -notmatch 'Dan Stasiak$' -or ($ui.TitleTag.ActualWidth + 9) -lt $want) { $ok = $false } }; $state.lang = 'de'; $state.size = $z0; $script:snoozeUntil = $o; Apply-Lang; Update-Widget; $ok }
     Smoke 'a whole answer from Home Assistant' {
         $l1 = $state.lang; $r1 = $state.room; $state.lang = 'en'
         $j = '{"r":[{"a":"a1","n":"Office","e":[{"i":"sensor.c","d":"sensor","c":"carbon_dioxide","s":"600","n":"CO2","lr":0,"lc":0},{"i":"sensor.t","d":"sensor","c":"temperature","s":"24.9","n":"T","lr":0,"lc":0},{"i":"light.l","d":"light","s":"on","n":"Lamp","lr":0,"lc":0}]}],"L":[],"rs":null,"w":null,"f":[{"g":"wasserwaechter","e":[{"s":"off","l":"good","r":[]}]}],"hs":{"en":[{"k":"a1","a":"keep_closed","h":"All good","d":"x","m":0,"o":0,"l":"fair","v":[0,null,1,null]}]}}' | ConvertFrom-Json
@@ -5413,9 +5444,10 @@ if ($SmokeTest) {
             $sc = New-Object System.Drawing.Bitmap(1000, 740); $gr = [System.Drawing.Graphics]::FromImage($sc); $gr.CopyFromScreen(0, 0, 0, 0, $sc.Size); $sc.Save((Join-Path $env:LUFT_SHOTS ($n + '-screen.png'))); $gr.Dispose(); $sc.Dispose(); $en = New-Object System.Windows.Media.Imaging.PngBitmapEncoder; $en.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create((Get-WidgetBitmap))); $fs = [System.IO.File]::Create((Join-Path $env:LUFT_SHOTS ($n + '.png'))); $en.Save($fs); $fs.Close() }
         $state.reduceMotion = $true; Set-FaceMotion; $state.tourDone = $true; $state.seenVer = $appVersion; $state.quietOn = $false; $script:snoozeUntil = $null; $state.drawerOpen = $false; $state.weatherOpen = $false; $script:lastAction = $null; $state.size = 'M'
         $state.hist = @{}; $nw = [int][DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+        $nmOffice = "Martina's Office"
         $mk = { param($co, $t, $hu, $lvs, $l, $act, $hl, $dt, $win0, $g) $hist = @(for ($i = 90; $i -ge 1; $i--) { '{0}:{1}:7:{2}:{3}' -f ($nw - $i * 120), [int]($co - 260 * [Math]::Sin($i / 28.0)), ($t - $i / 90.0).ToString('0.0', $inv), $hu }); $state.hist['a1'] = $hist
             $wc = @('#7DBB45', '#E0A93B', '#E06060'); $ln = @('gut', 'mittel', 'schlecht')
-            [pscustomobject]@{ room = [pscustomobject]@{ key = 'a1'; name = (Lx 'Büro' 'Office') }; rooms = @([pscustomobject]@{ key = 'a1'; name = (Lx 'Büro' 'Office'); level = $ln[$l]; color = $wc[$l]; co2 = [string]$co }, [pscustomobject]@{ key = 'a2'; name = (Lx 'Wohnzimmer' 'Living room'); level = 'gut'; color = $wc[0]; co2 = '640' }, [pscustomobject]@{ key = 'a3'; name = (Lx 'Schlafzimmer' 'Bedroom'); level = 'mittel'; color = $wc[1]; co2 = '1130' }); level = $ln[$l]; color = $wc[$l]; headline = $hl; detail = $dt; action = $act; window = $win0; hasWindow = $true; ventMin = 5
+            [pscustomobject]@{ room = [pscustomobject]@{ key = 'a1'; name = (Lx 'Büro' $nmOffice) }; rooms = @([pscustomobject]@{ key = 'a1'; name = (Lx 'Büro' 'Office'); level = $ln[$l]; color = $wc[$l]; co2 = [string]$co }, [pscustomobject]@{ key = 'a2'; name = (Lx 'Wohnzimmer' 'Living room'); level = 'gut'; color = $wc[0]; co2 = '640' }, [pscustomobject]@{ key = 'a3'; name = (Lx 'Schlafzimmer' 'Bedroom'); level = 'mittel'; color = $wc[1]; co2 = '1130' }); level = $ln[$l]; color = $wc[$l]; headline = $hl; detail = $dt; action = $act; window = $win0; hasWindow = $true; ventMin = 5
                 values = @([pscustomobject]@{ key = 'CO₂'; value = [string]$co; unit = 'ppm'; level = $lvs[0] }, [pscustomobject]@{ key = 'PM'; value = '7'; unit = 'µg'; level = $lvs[1] }, [pscustomobject]@{ key = 'T'; value = (Fmt $t 1); unit = '°C'; level = $lvs[2] }, [pscustomobject]@{ key = 'H'; value = [string]$hu; unit = '%'; level = $lvs[3] }); colors = $wc; mold = $false; guardians = $g
                 outside = [pscustomobject]@{ temp = '4'; cond = (Lx 'bewölkt' 'cloudy'); icon = [string][char]0x2601; wind = '12'; windDir = 'SW'; hum = '80'; cloud = '90'; press = '1012'; tip = (Lx 'Es ist kalt: lieber kurz und ganz öffnen, das spart Heizenergie.' 'It is cold: better open fully for a short time, it saves heating energy.'); out = @() }
                 devices = @([pscustomobject]@{ group = 'Licht'; entity = 'light.a'; name = (Lx 'Deckenlampe' 'Ceiling lamp'); type = 'switch'; state = 'on'; detail = ''; target = $null; value = '' }, [pscustomobject]@{ group = 'Strom'; entity = 'switch.b'; name = (Lx 'Steckdose' 'Plug'); type = 'switch'; state = 'off'; detail = '12 W'; target = $null; value = '' }, [pscustomobject]@{ group = 'Heizung'; entity = 'climate.c'; name = (Lx 'Heizung' 'Heating'); type = 'climate'; state = 'heat'; detail = ''; target = 21; value = '' }, [pscustomobject]@{ group = 'Rollo'; entity = 'cover.d'; name = (Lx 'Rollo' 'Blind'); type = 'cover'; state = 'open'; detail = (Lx 'offen' 'open'); target = $null; value = '' }); updated = '16:55:00' } }
