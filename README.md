@@ -161,6 +161,7 @@ Each release has a `SHA256SUMS.txt`. In PowerShell: `Get-FileHash .\Luftwaechter
 | Problem | What to do |
 | --- | --- |
 | "Not connected" / no rooms | Right-click → **Connect to Home Assistant…**, press **Find**, paste a new long-lived token. Rooms need an *area* with a CO₂ or fine-dust sensor. |
+| "Home Assistant is starting" | Nothing to do. While Home Assistant restarts, the widget keeps the last good values and continues by itself when everything is back. |
 | A value looks wrong | Right-click → **Choose sensors for this room…** and pick the sensor you trust. |
 | A device is missing | Give it the label `airguard` in Home Assistant, or right-click a device row → Hide / "show all". |
 | Window closed, cannot restart | Use the Start menu entry **Luftwächter**; it also ends stuck old copies. |

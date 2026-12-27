@@ -2,6 +2,14 @@
 
 All notable changes. Format: [Semantic Versioning](https://semver.org). The text of each release section is shown to users in the in-app update dialog.
 
+## [5.36.0] - 2026-12-27
+- New: **the widget waits while Home Assistant restarts.** It says "Home Assistant is starting" and keeps the last good values, instead of giving advice from half the data. It continues by itself as soon as everything is back.
+- Fixed: after a restart the widget could jump to another room because yours was not back yet.
+- Fixed: without weather data the widget no longer shows the old weather.
+- DE: Neu: **Das Widget wartet, während Home Assistant neu startet.** Es sagt „Home Assistant startet gerade“ und behält die letzten guten Werte, statt aus halben Daten zu raten. Sobald alles wieder da ist, geht es von selbst weiter.
+- DE: Behoben: Nach einem Neustart konnte das Widget in einen anderen Raum springen, weil deiner noch nicht wieder da war.
+- DE: Behoben: Ohne Wetterdaten zeigt das Widget nicht mehr das alte Wetter.
+
 ## [5.35.0] - 2026-12-27
 - New: **the look of the guardian family.** The widget now has the colours, faces and fonts of Luftwächter, Blattwächter and Wasserwächter in Home Assistant.
 - New: **two small faces at the top right** show how things stand at Blattwächter (plants) and Wasserwächter (watering), if they are installed in your Home Assistant. A yellow or red dot means: have a look. A click opens the guardian in the browser.

@@ -4,7 +4,7 @@
 param([switch]$Install, [switch]$Uninstall, [switch]$SmokeTest, [switch]$ShowVersion)
 
 $appName = 'Luftwaechter'
-$appVersion = '5.35.0'
+$appVersion = '5.36.0'
 $appDate = '27.12.2026'
 $version = 'v' + $appVersion + ' · ' + $appDate
 if ($ShowVersion) { Write-Output ('Luftwaechter ' + $appVersion + ' (' + $appDate + ')'); exit 0 }
@@ -488,6 +488,10 @@ $script:Strings = @{
     footer = @('Daten: Home Assistant', 'Data: Home Assistant')
     offline = @('Offline', 'Offline')
     no_conn = @('Keine Verbindung', 'No connection')
+    start_h = @('Home Assistant startet gerade', 'Home Assistant is starting')
+    start_d = @('Gleich geht es weiter. Die Werte sind von {0}.', 'Back in a moment. The values are from {0}.')
+    start_d0 = @('Gleich geht es weiter. Das dauert meist ein paar Minuten.', 'Back in a moment. This usually takes a few minutes.')
+    start_tip = @('Luftwächter · Home Assistant startet', 'Luftwächter · Home Assistant is starting')
     stale = @('Die Werte können veraltet sein. Es wird weiter versucht.', 'Values may be outdated. Still trying.')
     no_air = @('Die Luftwerte können gerade nicht geladen werden. Es wird weiter versucht.', 'The air readings cannot be loaded right now. Still trying.')
     asof = @('Stand ', 'As of ')
@@ -724,7 +728,7 @@ What helps when too humid: air out in bursts right after showering or cooking (k
     h10 = @('Fenster und Rechtsklick', 'Window and right-click')
     b10 = @('Zum Verschieben das Fenster irgendwo anfassen und ziehen. Doppelklick aktualisiert sofort (sonst automatisch alle paar Sekunden). Rechtsklick öffnet das Menü: aktualisieren, immer im Vordergrund, Hinweiston, Fenster zurücksetzen, Protokoll, Hilfe und Beenden. Luftwächter startet mit Windows und stellt Position, Größe, Raum und Sprache wieder her. Das Fenster verhält sich wie jedes andere Fenster: Es kann hinter anderen Programmen verschwinden und ist in der Taskleiste. Wer es immer sichtbar haben will, schaltet im Menü "Immer im Vordergrund" ein. Wenn gelüftet werden soll, holt es sich kurz nach vorn (abschaltbar).', 'Grab the window anywhere and drag to move it. Double-click refreshes immediately (otherwise it refreshes automatically every few seconds). Right-click opens the menu: refresh, always on top, sound, reset window, log, help and quit. Luftwächter starts with Windows and restores position, size, room and language. The window behaves like any other window: it can go behind other programs and has a taskbar button. If you want it always visible, switch on "Always on top" in the menu. When ventilation is needed it briefly comes to the front (can be switched off).')
     h11 = @('Wenn etwas nicht klappt', 'If something does not work')
-    b11 = @('Steht dort "Offline" oder "Keine Verbindung", erreicht dein PC den Server gerade nicht (Internet, VPN?). Es wird weiter versucht. Fehler werden im Protokoll gesammelt: Rechtsklick, dann "Protokoll öffnen". Die Version steht unten rechts. Die Sprache stellst du oben mit "DE | EN" um.', 'If it says "Offline" or "No connection", your PC cannot reach the server right now (internet, VPN?). It keeps trying. Errors are collected in the log: right-click, then "Open log". The version is shown at the bottom right. Change the language at the top with "DE | EN".')
+    b11 = @('Steht dort "Offline" oder "Keine Verbindung", erreicht dein PC den Server gerade nicht (Internet, VPN?). Es wird weiter versucht. Fehler werden im Protokoll gesammelt: Rechtsklick, dann "Protokoll öffnen". Die Version steht unten rechts. Die Sprache stellst du oben mit "DE | EN" um. Steht dort „Home Assistant startet gerade“, wartet das Widget, bis alles wieder da ist, und zeigt so lange die letzten Werte.', 'If it says "Offline" or "No connection", your PC cannot reach the server right now (internet, VPN?). It keeps trying. Errors are collected in the log: right-click, then "Open log". The version is shown at the bottom right. Change the language at the top with "DE | EN". If it says "Home Assistant is starting", the widget waits until everything is back and shows the last values until then.')
 }
 function T([string]$k, $a = $null, $b = $null, $c = $null) {
     $idx = 0; if ($state.lang -eq 'en') { $idx = 1 }
@@ -3935,7 +3939,9 @@ function Show-Data($d) {
             [void]$ui.WOut.Children.Add($sp)
         }
         if (@($o.out).Count -gt 0) { $ui.WOutB.Visibility = 'Visible' } else { $ui.WOutB.Visibility = 'Collapsed' }
-    } else { $ui.WLineText.Text = (T 'w_na'); $ui.WTip.Text = ''; $ui.WOutB.Visibility = 'Collapsed' }
+    } else {
+        $ui.WIcon.Text = ''; $ui.WTemp.Text = '–'; $ui.WCond.Text = ''; for ($i = 1; $i -le 4; $i++) { $ui.('WV' + $i).Text = '–' }
+        $ui.WLineText.Text = (T 'w_na'); $ui.WTip.Text = (T 'w_na'); $ui.WOutB.Visibility = 'Collapsed' }
 
     $ui.Time.Text = [string]$d.updated
     if ($d.warn) { $ui.Footer.Text = [string]$d.warn; $ui.Footer.Foreground = Brush '#FFFFC857'; $ui.Footer.Cursor = 'Hand'; $ui.Footer.ToolTip = (Lx 'Ein Sensor liefert keine aktuellen Werte. Klick: Sensoren für diesen Raum wählen.' 'A sensor is not delivering current values. Click: choose sensors for this room.') }
@@ -3963,6 +3969,7 @@ function Show-Data($d) {
     }
     Update-Tray $d $act
     $script:lastAction = $act
+    if ($script:haStarting -and -not $state.demo) { Show-Starting }
     Apply-View
 }
 
@@ -4338,6 +4345,50 @@ function Build-HaData($data, [string]$wantRoom) {
         mold = $false; warn = $ev.warn; nsrc = $ev.nsrc; outside = $outside; devices = $devices; guardians = (Get-FamilyLevels $data.f); updated = (Get-Date).ToString('HH:mm:ss')
     }
 }
+# ---------- Neustart von Home Assistant: warten, statt aus halben Daten zu raten ----------
+$script:haStarting = $false; $script:haStartAt = $null; $script:haRunAt = $null; $script:haDown = $false; $script:haSeen = $null
+# Was eine vollständige Antwort enthielt: Rat der Integration, andere Wächter, Wetter und Räume mit Luftwerten
+function Get-HaParts($data) {
+    $p = @()
+    if ($data.hs) { $p += 'advice' }
+    foreach ($f in @($data.f)) { if ($f) { $p += 'guardian:' + [string]$f.g } }
+    if ($data.w -and $null -ne (Num $data.w.t)) { $p += 'weather' }
+    foreach ($r in @($data.r)) { if (@($r.e | Where-Object { $_.d -eq 'sensor' -and $_.c -in 'carbon_dioxide', 'pm25' -and $null -ne (Num $_.s) }).Count -gt 0) { $p += 'room:' + [string]$r.a } }
+    return , $p
+}
+function Get-HaRunState { try { return [string]((Invoke-Ha $script:haUrl $script:haTok 'GET' '/api/config' '' | ConvertFrom-Json).state) } catch { return '' } }
+# Fragt Home Assistant nur dann nach seinem Zustand, wenn etwas fehlt, das vorher da war, oder beim ersten Mal
+function Test-HaStarting($data, [scriptblock]$ask = { Get-HaRunState }) {
+    $now = Get-Date
+    $parts = Get-HaParts $data
+    $lost = @($script:haSeen | Where-Object { $_ -and $parts -notcontains $_ })
+    if ($null -eq $script:haSeen -or $lost.Count -gt 0 -or $script:haStarting) {
+        $st = [string](& $ask)
+        if ($st -and $st -ne 'RUNNING') {
+            if (-not $script:haStartAt) { $script:haStartAt = $now }
+            $script:haRunAt = $null
+            if (($now - $script:haStartAt).TotalMinutes -lt 15) { $script:haStarting = $true; return $true }
+        } elseif ($lost.Count -gt 0 -and ($script:haStarting -or $script:haDown)) {
+            # läuft schon, aber noch nicht alles ist wieder da: höchstens 5 Minuten darauf warten
+            if (-not $script:haRunAt) { $script:haRunAt = $now }
+            if (($now - $script:haRunAt).TotalMinutes -lt 5) { $script:haStarting = $true; return $true }
+        }
+    }
+    $script:haStarting = $false; $script:haStartAt = $null; $script:haRunAt = $null; $script:haDown = $false; $script:haSeen = $parts
+    return $false
+}
+function Show-Starting {
+    $g = Brush $grey
+    $ui.Card.BorderBrush = $g; $ui.Tab.BorderBrush = $g; $ui.Drawer.BorderBrush = $g; $ui.Pill.BorderBrush = $g; $ui.PillDot.Foreground = $g
+    $ui.Glow.Color = ([Windows.Media.ColorConverter]::ConvertFromString($grey))
+    $ui.Panel.Background = Brush '#FF3B3862'
+    $ui.Headline.Text = (T 'start_h')
+    $ui.Detail.Text = $(if ($script:last -and $script:lastOkAt) { T 'start_d' $script:lastOkAt.ToString('HH:mm') } else { T 'start_d0' })
+    $ui.BarTrack.Visibility = 'Collapsed'; $ui.DayScore.Visibility = 'Collapsed'
+    $script:pulse = $false
+    if (-not $script:last) { $ui.Level.Text = '–'; $ui.Level.Foreground = $g; Set-FaceView 'unknown' ([char]::ConvertFromUtf32(0x1F914)); Set-Ring 0.06 $g; $ui.PillText.Text = (T 'start_h'); $ui.RoomSub.Text = ''; $ui.Trend.Text = '' }
+    if ($script:tray -and $state.tray) { try { $script:tray.Icon = (Get-TrayIcon '#8C97A4' 'unknown').icon; $script:tray.Text = (T 'start_tip') } catch {} }
+}
 function Get-HaData([string]$wantRoom) {
     $wid = [string]$cfg.weatherEntity
     if ($wid -match '^weather\.[a-z0-9_]+$') { $wl = "{%- set wid = '" + $wid + "' -%}" }
@@ -4350,6 +4401,7 @@ function Get-HaData([string]$wantRoom) {
         $txt = Invoke-Ha $script:haUrl $script:haTok 'POST' '/api/template' $body
     }
     $data = $txt | ConvertFrom-Json
+    if (Test-HaStarting $data) { return [pscustomobject]@{ starting = $true } }
     return (Build-HaData $data $wantRoom)
 }
 function Send-HaCommand($body) {
@@ -4540,11 +4592,12 @@ function Apply-Theme {
 }
 function Update-Widget {
     if (Clamp-ToScreen) { Write-Log 'Fenster zurück auf den Bildschirm geholt'; Save-State }
-    if ($state.demo) { try { $d = Get-DemoData ([string]$state.room); $script:fails = 0; $script:last = $d; Show-Data $d } catch { Write-Log ('Demo: ' + $_.Exception.Message) }; return }
+    if ($state.demo) { $script:haStarting = $false; try { $d = Get-DemoData ([string]$state.room); $script:fails = 0; $script:last = $d; Show-Data $d } catch { Write-Log ('Demo: ' + $_.Exception.Message) }; return }
     if (-not $script:haMode -and $url -notmatch '^https?://') { Show-Setup; return }
     try {
         if ($script:haMode) {
             $d = Get-HaData ([string]$state.room)
+            if ($d -and $d.starting) { $script:fails = 0; Show-Starting; return }
             if ($null -eq $d) { Show-Setup; return }
         } else {
             $u = $url
@@ -4560,6 +4613,7 @@ function Update-Widget {
         Write-Log ('Aktualisieren: ' + $_.Exception.Message + ' @' + $_.InvocationInfo.ScriptLineNumber)
         $script:lastErr = [string]$_.Exception.Message
         $script:fails++
+        $script:haDown = $true
         if ($script:fails -ge 3) {
             $g = Brush $grey
             $ui.Card.BorderBrush = $g
@@ -5330,6 +5384,29 @@ if ($SmokeTest) {
     }
     Smoke 'family fonts' { $fs = @([Windows.Media.Fonts]::GetFontFamilies((Join-Path $stateDir 'fonts') + '\') | ForEach-Object { [string]$_.Source }); (($fs -join ' ') -match 'Figtree' -and ($fs -join ' ') -match 'Gabarito' -and [string]$win.FontFamily.Source -match 'Figtree') }
     Smoke 'colours of an own server' { ((Convert-Color '#2e9e5b') -eq '#7DBB45' -and (Convert-Color '#123456') -eq '#123456') }
+    Smoke 'waits while Home Assistant starts' {
+        $k = @($script:haSeen, $script:haStarting, $script:haStartAt, $script:haRunAt, $script:haDown); $script:haSeen = $null; $script:haStarting = $false; $script:haStartAt = $null; $script:haRunAt = $null; $script:haDown = $false
+        $script:asked = 0
+        $full = '{"hs":{"de":[]},"f":[{"g":"blattwaechter","e":[]}],"w":{"t":4},"r":[{"a":"a1","e":[{"d":"sensor","c":"pm25","s":"5"}]},{"a":"a2","e":[{"d":"sensor","c":"carbon_dioxide","s":"600"}]}]}' | ConvertFrom-Json
+        $half = '{"hs":null,"f":[],"w":null,"r":[{"a":"a1","e":[{"d":"sensor","c":"pm25","s":"5"}]},{"a":"a2","e":[{"d":"sensor","c":"carbon_dioxide","s":"unavailable"}]}]}' | ConvertFrom-Json
+        $run = { $script:asked++; 'RUNNING' }; $sta = { $script:asked++; 'STARTING' }
+        $a = Test-HaStarting $full $run; $n1 = $script:asked; $b = Test-HaStarting $full $run; $n2 = $script:asked       # all there: asked once, then never
+        $c = Test-HaStarting $half $sta; $d = Test-HaStarting $half $run; $e = Test-HaStarting $full $run                # starting, running but incomplete, complete
+        $f = Test-HaStarting $half $run; $g = Test-HaStarting $half $run                                                 # a sensor that fails while it runs is no restart
+        $script:haSeen = $null; $h = Test-HaStarting $half $sta; $script:haStartAt = (Get-Date).AddMinutes(-16); $i = Test-HaStarting $half $sta   # never waits for ever
+        [void](Test-HaStarting $full $run); [void](Test-HaStarting $half $sta); [void](Test-HaStarting $half $run); $script:haRunAt = (Get-Date).AddMinutes(-6); $j = Test-HaStarting $half $run
+        [void](Test-HaStarting $full $run); $q = Test-HaStarting $half { '' }
+        $script:haSeen = $k[0]; $script:haStarting = $k[1]; $script:haStartAt = $k[2]; $script:haRunAt = $k[3]; $script:haDown = $k[4]
+        (-not $a -and $n1 -eq 1 -and -not $b -and $n2 -eq 1 -and $c -and $d -and -not $e -and -not $f -and -not $g -and $h -and -not $i -and -not $j -and -not $q)
+    }
+    Smoke 'restart notice' {
+        $l1 = $state.lang; $state.lang = 'en'; $state.demo = $true; Update-Widget; $v = $ui.V1.Text; $rm = [string]$state.room; $script:lastOkAt = Get-Date
+        Show-Starting; $a = ($ui.Headline.Text -eq 'Home Assistant is starting' -and $ui.Detail.Text -match '\d\d:\d\d' -and $ui.V1.Text -eq $v -and -not $script:pulse)
+        $state.demo = $false; $script:haStarting = $true; Show-Data $script:last; $b = ($ui.Headline.Text -eq 'Home Assistant is starting'); $script:haStarting = $false
+        $l2 = $script:last; $script:last = $null; Show-Starting; $c = ($ui.Detail.Text -match 'few minutes' -and $ui.Level.Text -eq '–'); $script:last = $l2
+        $state.demo = $true; $state.lang = $l1; Update-Widget; ($a -and $b -and $c -and $ui.Headline.Text -notmatch 'Home Assistant' -and [string]$state.room -eq $rm)
+    }
+    Smoke 'no old weather' { $state.demo = $true; Update-Widget; $d = $script:last; $o = $d.outside; $d.outside = $null; Show-Data $d; $r = ($ui.WTemp.Text -eq '–' -and $ui.WV1.Text -eq '–' -and $ui.WTip.Text -ne ''); $d.outside = $o; Update-Widget; $r }
     if ($env:LUFT_SHOTS) {
         # Bilder jeder Ansicht für die Sichtprüfung und die GitHub-Seite
         function Shot([string]$n) { [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(2, 2); $win.Left = 60; $win.Top = 10; $win.Topmost = $true; foreach ($q in 1, 2, 3) { $win.UpdateLayout(); $win.Dispatcher.Invoke([Action] {}, 'ApplicationIdle'); Start-Sleep -Milliseconds 120 }
@@ -5351,6 +5428,7 @@ if ($SmokeTest) {
             $warm = & $mk 640 24.9 45 @(0, 0, 1, 0) 1 'zu_lassen' ((Lx 'Temperatur zu hoch: 24,9 °C' 'Temperature too high: 24.9 °C').Replace(' °', [char]0xA0 + '°')) (Lx 'Die Luft selbst ist in Ordnung, ein Fenster muss nicht auf.' 'The air itself is fine, no window needs to be opened.') 'zu' $gg
             Show-Data $warm; Shot ($lg + '-simple-warm'); $state.simple = $false; Show-Data $warm; Shot ($lg + '-details')
             $bad = & $mk 1640 22.5 58 @(2, 0, 0, 0) 2 'oeffnen' (Lx 'Bitte Fenster öffnen' 'Please open the window') (Lx 'Ganz öffnen, 5 Minuten lüften. Die Luft ist verbraucht.' 'Open fully, ventilate for 5 minutes. The air is stale.') 'zu' $gb
+            $script:lastOkAt = Get-Date; $script:last = $warm; Show-Data $warm; Show-Starting; Shot ($lg + '-starting'); $script:last = $null; Show-Starting; Shot ($lg + '-starting-first'); $script:last = $warm
             $state.theme = 'night'; Apply-Theme; $state.weatherOpen = $true; $state.drawerOpen = $true; $c1 = $script:canSwitch; $script:canSwitch = $true; $script:devSig = ''; Show-Data $bad; Shot ($lg + '-night-devices'); $script:canSwitch = $c1; $state.weatherOpen = $false; $state.drawerOpen = $false
             $state.simple = $true; $script:last = $bad; $state.theme = 'day'; Apply-Theme; $script:newVer = '9.9.9'; Set-UpdateButton; $state.seenVer = ''; $script:newsText = $null; Show-Data $bad; Shot ($lg + '-update-news'); $script:newVer = $null; Set-UpdateButton; $state.seenVer = $appVersion
             $script:helpOpen = $true; Build-Help; Toggle-HelpSection 23 $true; Apply-View; Shot ($lg + '-help'); $script:helpOpen = $false; Apply-View
