@@ -4,9 +4,9 @@
 
 [![Latest release](https://img.shields.io/github/v/release/DanStasiak/airguard-widget)](https://github.com/DanStasiak/airguard-widget/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![Checks](https://github.com/DanStasiak/airguard-widget/actions/workflows/check.yml/badge.svg)](https://github.com/DanStasiak/airguard-widget/actions/workflows/check.yml) [![Downloads](https://img.shields.io/github/downloads/DanStasiak/airguard-widget/total)](https://github.com/DanStasiak/airguard-widget/releases) ![Windows 10/11](https://img.shields.io/badge/Windows-10%2F11-blue) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-direct-41BDF5) [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/dstasiak)
 
-<p align="center"><img src="docs/screenshot-simple.png" width="32%" alt="Simple view with welcome card"> <img src="docs/screenshot-update.png" width="32%" alt="Update available on the button"> <img src="docs/screenshot-details.png" width="32%" alt="Details view"></p>
+<p align="center"><img src="docs/screenshot-simple.png" width="32%" alt="Simple view"> <img src="docs/screenshot-update.png" width="32%" alt="Update available on the button"> <img src="docs/screenshot-details.png" width="32%" alt="Details view"></p>
 
-<sub>Illustrations with sample data: simple view, automatic update notice, details view.</sub>
+<sub>Real pictures with sample data: simple view, news and update notice, details view.</sub>
 
 A small always-on-top **Windows desktop widget** that shows how good the air is in your rooms and tells you in plain words whether to ventilate. Free and open source (MIT).
 
@@ -26,6 +26,7 @@ A small always-on-top **Windows desktop widget** that shows how good the air is 
 | Use both? | Yes: they read the same sensors and agree on the ratings | |
 
 - **Simple view by default**: a face, one clear sentence and the rooms, so anyone can use it; all values are one click away ("Details")
+- **The other guardians:** if [Blattwächter](https://github.com/DanStasiak/blattwaechter) (plants) or [Wasserwächter](https://github.com/DanStasiak/wasserwaechter) (watering) is installed in your Home Assistant, a small face at the top right shows how things stand there; a click opens it
 - Traffic-light ring (CO₂), the four readings (CO₂, fine dust, temperature, humidity), a 3 h / 24 h curve with trend, forecast and daily summary
 - Ventilation advice ("open the window", "close it", "wait") with a ventilation timer
 - All rooms at a glance, weather row with a ventilation tip
@@ -51,7 +52,7 @@ A small always-on-top **Windows desktop widget** that shows how good the air is 
 - **Living mascot:** the face breathes very gently and gives a small cheer when a room's air turns good again. It stops with *Reduce motion* and with the emoji faces.
 - **Daily air score** in the simple view: "Today: good air 92 % of the time", counted from today's readings, plus a 7-day score
 
-Made by **Dan Stasiak** · MIT License · [github.com/DanStasiak/airguard-widget](https://github.com/DanStasiak/airguard-widget)
+Made by **Dan Stasiak** · MIT License · fonts Figtree and Gabarito under the [SIL Open Font License](src/Schriften-Lizenz.txt) · [github.com/DanStasiak/airguard-widget](https://github.com/DanStasiak/airguard-widget)
 
 ## How it works
 

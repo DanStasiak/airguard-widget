@@ -2,6 +2,20 @@
 
 All notable changes. Format: [Semantic Versioning](https://semver.org). The text of each release section is shown to users in the in-app update dialog.
 
+## [5.35.0] - 2026-12-27
+- New: **the look of the guardian family.** The widget now has the colours, faces and fonts of Luftwächter, Blattwächter and Wasserwächter in Home Assistant.
+- New: **two small faces at the top right** show how things stand at Blattwächter (plants) and Wasserwächter (watering), if they are installed in your Home Assistant. A yellow or red dot means: have a look. A click opens the guardian in the browser.
+- Improved: **plain words.** When a room is too warm, too cold, too dry or too humid, the widget no longer says "All good" but, for example, "Temperature too high: 24.9 °C".
+- Improved: if Luftwächter is installed in Home Assistant, the ratings follow the limits you set there. If you picked a sensor for a room in the widget, its own limits stay.
+- Fixed: a saved picture of the widget is no longer stretched, and the card about news no longer shows asterisks.
+- Improved: line icons instead of emoji in the device panel, and a new help section about the other guardians.
+- DE: Neu: **das Aussehen der Wächter-Familie.** Das Widget hat jetzt die Farben, Gesichter und Schriften von Luftwächter, Blattwächter und Wasserwächter in Home Assistant.
+- DE: Neu: **zwei kleine Gesichter oben rechts** zeigen, wie es bei Blattwächter (Pflanzen) und Wasserwächter (Gießen) steht, wenn sie in deinem Home Assistant installiert sind. Ein gelber oder roter Punkt heißt: Schau mal nach. Ein Klick öffnet den Wächter im Browser.
+- DE: Verbessert: **klare Worte.** Ist ein Raum zu warm, zu kalt, zu trocken oder zu feucht, steht da nicht mehr „Alles in Ordnung“, sondern zum Beispiel „Temperatur zu hoch: 24,9 °C“.
+- DE: Verbessert: Ist Luftwächter in Home Assistant installiert, folgen die Bewertungen den Grenzen, die du dort eingestellt hast. Hast du im Widget für einen Raum einen Sensor gewählt, bleiben dort die eigenen Grenzen.
+- DE: Behoben: Ein gespeichertes Bild vom Widget ist nicht mehr verzerrt, und die Karte mit den Neuigkeiten zeigt keine Sternchen mehr.
+- DE: Verbessert: Linien-Symbole statt Emoji in der Geräte-Fläche und ein neuer Hilfe-Abschnitt über die anderen Wächter.
+
 ## [5.34.0] - 2026-11-28
 - New: **the mascot is alive.** The face in the main ring breathes very gently (about 3 %) and gives a small cheer when a room's air turns good again (from medium or poor). Switching rooms or starting the widget never triggers a cheer.
 - DE: Neu: **das Maskottchen lebt.** Das Gesicht im Hauptring atmet ganz sanft (etwa 3 %) und freut sich kurz, wenn die Luft eines Raums wieder gut wird (von mittel oder schlecht). Raumwechsel und Start lösen keinen Jubel aus.
