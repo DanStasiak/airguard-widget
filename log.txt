@@ -1,0 +1,157 @@
+﻿ok    Luftwaechter.ps1 parses
+ok    UTF-8 BOM present
+ok    VERSION = appVersion = 5.36.2
+ok    CHANGELOG has a section for this version
+ok    release date 27.12.2026 matches
+ok    96 named controls found
+ok    no private files
+ok    no token-like text
+ok    215 translation keys all defined
+ok    CRLF line endings
+ok    newest CHANGELOG section has DE lines
+ok    document links resolve
+ok    .gitattributes present
+ok    61 menu texts all used
+ok    105 self-tests, names unique
+ok    CITATION.cff version matches
+ok    -ShowVersion prints the version
+ok    18 letter keys all in the README key table
+ok    17 backed-up settings all documented
+ok    no hard-coded version in the self-tests
+powershell.exe : Get-Item : Cannot find path 
+At D:\a\_temp\b7883458-46e6-430b-b4a7-946b3776da86.ps1:5 char:6
++ $o = & powershell -NoProfile -File tools\check.ps1 *>&1 | Out-String  ...
++      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Get-Item : Cannot find path :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+'C:\Users\RUNNER~1\AppData\Local\Temp\luft-smoke-21704aaa32444b25a26bcc1febc8c829\protokoll.txt' 
+because it does not exist.
+At C:\Users\runneradmin\AppData\Local\Temp\luft-check-5b878d917a304a76b4f913d23241cb1d\Luftwaechte
+r.ps1:3660 char:128
++ ... atch { 0 }) + ' KB � log ' + $(try { [int]((Get-Item $logFile).Length ...
++                                                 ~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (C:\Users\RUNNER...9\protokoll.txt:String) [Get-Ite 
+   m], ItemNotFoundException
+    + FullyQualifiedErrorId : PathNotFound,Microsoft.PowerShell.Commands.GetItemCommand
+ 
+Get-Item : Cannot find path 
+'C:\Users\RUNNER~1\AppData\Local\Temp\luft-smoke-21704aaa32444b25a26bcc1febc8c829\protokoll.txt' 
+because it does not exist.
+At C:\Users\runneradmin\AppData\Local\Temp\luft-check-5b878d917a304a76b4f913d23241cb1d\Luftwaechte
+r.ps1:3660 char:128
++ ... atch { 0 }) + ' KB � log ' + $(try { [int]((Get-Item $logFile).Length ...
++                                                 ~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (C:\Users\RUNNER...9\protokoll.txt:String) [Get-Ite 
+   m], ItemNotFoundException
+    + FullyQualifiedErrorId : PathNotFound,Microsoft.PowerShell.Commands.GetItemCommand
+ 
+      ok    window shows
+      ok    demo data, all rooms
+      ok    simple view
+      ok    details view
+      ok    English
+      ok    themes day/night/auto
+      ok    sizes S M L XL compact pill
+      ok    bigger/smaller
+      ok    daily score
+      ok    help
+      ok    update button states
+      ok    quiet time
+      ok    what is new card
+      ok    keyboard room switch
+      ok    snap to edges
+      ok    quiet tag
+      ok    German changelog
+      ok    offline message
+      ok    week score
+      ok    copy readings
+      ok    snap multi-monitor
+      ok    tray menu texts
+      ok    CSV export
+      ok    quiet until morning
+      ok    quiet saved
+      ok    window rescue
+      ok    keyboard shortcuts
+      ok    offline tray icon
+      ok    chart hover
+      ok    min/max with times
+      ok    tile tooltips
+      ok    worst room in tray
+      ok    slow polling when minimized
+      ok    room chip tooltips
+      ok    house title
+      ok    screen reader name
+      ok    copy all rooms
+      ok    number key room
+      ok    tray tooltip length
+      ok    hover glow
+      ok    size picker highlight
+      ok    fade on room change
+      ok    grouped menu
+      ok    diagnostics copy
+      ok    support menu items
+      ok    opacity steps
+      ok    taskbar and lock
+      ok    settings backup
+      ok    opaque on hover
+      ok    atomic state save
+      ok    damaged file kept as bad
+      ok    log rotation keeps old log
+      ok    snap and start hidden saved
+      ok    autostart toggle
+      ok    config warnings
+      ok    last error is scrubbed
+      ok    offline hint text
+      ok    integration advice
+      ok    about text
+      ok    picture export
+      ok    picture to clipboard
+      ok    ha menu items
+      ok    header tooltips
+      ok    help explains readings
+      ok    help sections fold
+      ok    help live reading
+      ok    help jump from tile
+      ok    real limits shown
+      ok    quiet hours wrap
+      ok    quiet hours steps
+      ok    alert list capped
+      ok    quiet settings saved
+      ok    coffee link
+      ok    shapes next to colours
+      ok    shapes key and backup
+      ok    reduce motion
+      ok    face motion
+      ok    face cheer on better air
+      ok    mascot faces
+      ok    mascot tray icon
+      ok    mascot key and backup
+      ok    house face in title
+      ok    hide key
+      ok    alert count and clear
+      ok    reset settings
+      ok    equal quiet hours warned
+      ok    diagnostics extras
+      ok    new menu texts
+      ok    family levels
+      ok    family faces
+      ok    family faces exist
+      ok    family links
+      ok    plain wording
+      ok    levels from the integration
+      ok    inside of a device is no room
+      ok    same numbers as Home Assistant
+      ok    label on a sensor keeps the devices
+      ok    name fits next to the faces
+      ok    a whole answer from Home Assistant
+      ok    family fonts
+      ok    colours of an own server
+      ok    waits while Home Assistant starts
+      ok    restart notice
+      ok    no old weather
+      ok    no errors logged
+      Smoke test passed
+ok    smoke test: widget runs with demo data in every view
+All checks passed
+
