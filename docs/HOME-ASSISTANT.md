@@ -32,7 +32,7 @@ The widget itself speaks nothing. Window reminders by phone and speaker come fro
 
 ### Show only some devices
 
-If an area has many switches you do not want in the widget, give the **label `airguard`** to the entities you do want (HA: Settings → Labels, then add to entities). As soon as at least one entity has that label, only labelled devices are shown (and `button` entities become possible).
+If an area has many switches you do not want in the widget, give the **label `airguard`** to the entities you do want (HA: Settings → Labels, then add to entities). As soon as at least one light, switch, heater, blind or button has that label, only labelled devices are shown (and `button` entities become possible). On a **sensor** the label only means: of this kind, use the labelled sensors for the room.
 
 ## Safety
 

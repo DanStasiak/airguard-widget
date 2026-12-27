@@ -2,6 +2,10 @@
 
 All notable changes. Format: [Semantic Versioning](https://semver.org). The text of each release section is shown to users in the in-app update dialog.
 
+## [5.36.2] - 2026-12-27
+- Fixed: the label `airguard` on a **sensor** now only chooses which sensors count for its room. Before, a single labelled sensor emptied the device lists of all rooms. A label on a light, plug, heater or blind still limits the device lists.
+- DE: Behoben: Das Label `airguard` an einem **Sensor** wählt jetzt nur noch aus, welche Sensoren für seinen Raum zählen. Bisher leerte ein einziger Sensor mit Label die Gerätelisten aller Räume. Ein Label an Lampe, Steckdose, Heizung oder Rollo begrenzt die Gerätelisten weiterhin.
+
 ## [5.36.1] - 2026-12-27
 - Fixed: **the inside of a device no longer counts as room temperature**, for example the case of an electricity meter or the core of a humidifier. If you want such a sensor to count anyway, give it the label `airguard` in Home Assistant.
 - Fixed: the average values of Luftwächter itself no longer appear as a room.

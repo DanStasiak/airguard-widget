@@ -4,7 +4,7 @@
 param([switch]$Install, [switch]$Uninstall, [switch]$SmokeTest, [switch]$ShowVersion)
 
 $appName = 'Luftwaechter'
-$appVersion = '5.36.1'
+$appVersion = '5.36.2'
 $appDate = '27.12.2026'
 $version = 'v' + $appVersion + ' · ' + $appDate
 if ($ShowVersion) { Write-Output ('Luftwaechter ' + $appVersion + ' (' + $appDate + ')'); exit 0 }
@@ -4322,7 +4322,8 @@ function Build-HaData($data, [string]$wantRoom) {
     # Geräte des Raums
     $script:haDevs = @{}
     $lab = @($data.L)
-    $useLab = ($lab.Count -gt 0)
+    # Ein Label an einem Sensor wählt nur Sensoren; die Geräteliste begrenzt erst ein Label an einem Gerät
+    $useLab = (@($lab | Where-Object { ([string]$_).Split('.')[0] -in 'light', 'switch', 'climate', 'cover', 'button' }).Count -gt 0)
     $devices = @()
     $grp = @{ light = @('Licht', 'switch'); switch = @('Strom', 'switch'); climate = @('Heizung', 'climate'); cover = @('Rollo', 'cover'); button = @('Strom', 'button') }
     foreach ($x in @($chosen.raw.e)) {
@@ -5404,6 +5405,12 @@ if ($SmokeTest) {
         $j = '{"r":[{"a":"a1","n":"Office","e":[{"i":"sensor.c","d":"sensor","c":"carbon_dioxide","s":"600","n":"CO2","lr":0,"lc":0}]},{"a":"a2","n":"Utility","e":[{"i":"sensor.d","d":"sensor","c":"pm25","s":"unavailable","n":"P","lr":0,"lc":0}]}],"L":[],"rs":null,"w":null,"f":[],"hs":{"en":[{"k":"a1","a":"open","h":"Please open the window","d":"x","m":5,"o":0,"l":"fair","v":[1,null,0,null],"w":[1090.4,null,21.5,null]},{"k":"a2","a":"unknown","h":"No data","d":"y","m":0,"o":0,"l":"unknown","v":[null,null,2,null],"w":[null,null,39,null]}]}}' | ConvertFrom-Json
         $d = Build-HaData $j 'a1'; $state.lang = $l1; $state.room = $r1
         ($d.values[0].value -eq '1090' -and $d.values[2].value -eq '21.5' -and $d.level -eq 'mittel' -and @($d.rooms)[1].level -eq 'unbekannt')
+    }
+    Smoke 'label on a sensor keeps the devices' {
+        $l1 = $state.lang; $r1 = $state.room
+        $j = '{"r":[{"a":"a1","n":"Office","e":[{"i":"sensor.c","d":"sensor","c":"carbon_dioxide","s":"600","n":"CO2","lr":0,"lc":0},{"i":"sensor.t2","d":"sensor","c":"carbon_dioxide","s":"1200","n":"Tent","lr":0,"lc":0},{"i":"light.a","d":"light","s":"on","n":"Lamp A","lr":0,"lc":0},{"i":"light.b","d":"light","s":"on","n":"Lamp B","lr":0,"lc":0}]}],"L":["sensor.c"],"rs":null,"w":null,"f":[],"hs":null}' | ConvertFrom-Json
+        $a = Build-HaData $j 'a1'; $j.L = @('sensor.c', 'light.b'); $b = Build-HaData $j 'a1'; $state.lang = $l1; $state.room = $r1
+        ($a.values[0].value -eq '600' -and @($a.devices).Count -eq 2 -and @($b.devices).Count -eq 1 -and $b.devices[0].entity -eq 'light.b')
     }
     Smoke 'name fits next to the faces' { $state.demo = $true; $o = $script:snoozeUntil; $script:snoozeUntil = $null; $z0 = $state.size; $ok = $true; foreach ($l in 'de', 'en') { $state.lang = $l; $state.size = 'L'; Apply-Lang; Update-Widget; $ui.RoomSub.Text = "Martina's Office"; $win.UpdateLayout(); $ui.TitleTag.Measure((New-Object System.Windows.Size 1000, 100)); $want = $ui.TitleTag.DesiredSize.Width; $win.UpdateLayout(); $ui.TitleTag.InvalidateMeasure(); $win.UpdateLayout(); if ($ui.TitleTag.Text -notmatch 'Dan Stasiak$' -or ($ui.TitleTag.ActualWidth + 9) -lt $want) { $ok = $false } }; $state.lang = 'de'; $state.size = $z0; $script:snoozeUntil = $o; Apply-Lang; Update-Widget; $ok }
     Smoke 'a whole answer from Home Assistant' {
